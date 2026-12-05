@@ -1,4 +1,5 @@
 import 'l10n.dart';
+import 'live_translate.dart';
 export 'l10n.dart' show humanLanguages;
 import 'state.dart';
 
@@ -34,11 +35,20 @@ String t(String tr, String en, [List<Object?> args = const []]) {
   final s = switch (lang) {
     'tr' => tr,
     'en' => en,
-    _ => translations[lang]?[en] ?? en,
+    _ => _lookup(lang, en),
   };
   return _fill(s, args);
 }
 
+/// Hazır tablo; yoksa telefonda canlı çevrilmiş tablo; o da yoksa İngilizce.
+String _lookup(String lang, String en) =>
+    translations[lang]?[en] ?? (lang == liveLanguage ? liveTable[en] : null) ?? en;
+
 /// Yalnızca İngilizce anahtarı olan metinler (ör. "Other / Unknown (64-bit)").
-String tx(String en, [List<Object?> args = const []]) =>
-    _fill(app.lang == 'en' ? en : translations[app.lang]?[en] ?? en, args);
+String tx(String en, [List<Object?> args = const []]) => _fill(app.lang == 'en' ? en : _lookup(app.lang, en), args);
+
+/// Sağdan sola yazılan bir dil mi (canlı çevrilen Yidiş, Divehi vb. dahil)?
+bool isRtl(String lang) => rtlLanguages.contains(lang) || const {'yi', 'dv', 'syr', 'arc'}.contains(lang);
+
+/// Dilin görünen adı.
+String languageName(String lang) => languages[lang] ?? lang;

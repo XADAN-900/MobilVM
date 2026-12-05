@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 
 import 'backend.dart';
 import 'i18n.dart';
+import 'live_translate.dart';
 import 'models.dart';
 
 export 'i18n.dart';
@@ -44,16 +45,38 @@ class AppState extends ChangeNotifier {
   /// (Telefonda dil sırası "Türkçe, English" gibiyse ilk desteklenen seçilir.)
   String get lang {
     final o = languageOverride;
-    if (o != null && languages.containsKey(o)) return o;
-    for (final l in ui.PlatformDispatcher.instance.locales) {
+    if (o != null && (languages.containsKey(o) || o == liveLanguage)) return o;
+    final locales = ui.PlatformDispatcher.instance.locales;
+    for (var i = 0; i < locales.length; i++) {
+      final l = locales[i];
       final code = languageFor(l.languageCode, scriptCode: l.scriptCode, countryCode: l.countryCode);
       if (code != null) return code;
+      // Telefonun ana dili hazır dillerde yoksa: o dile canlı çevrilmiş tablo varsa onu kullan
+      if (i == 0 && liveLanguage == l.languageCode.toLowerCase()) return liveLanguage!;
     }
     return 'en';
   }
 
-  /// Telefonun dili değişince arayüzü yeniden çiz.
-  void localeChanged() => notifyListeners();
+  /// Telefonun dili değişince arayüzü yeniden çiz (ve gerekirse o dile çevir).
+  void localeChanged() {
+    notifyListeners();
+    unawaited(ensureLiveTranslation());
+  }
+
+  /// Telefonun ana dili hazır ~100 dilden biri değilse metinleri translate.googleapis.com ile o dile çevirir.
+  Future<void> ensureLiveTranslation() async {
+    final locales = ui.PlatformDispatcher.instance.locales;
+    if (locales.isEmpty || languageOverride != null) return;
+    final l = locales.first;
+    if (languageFor(l.languageCode, scriptCode: l.scriptCode, countryCode: l.countryCode) != null) return;
+    final code = l.languageCode.toLowerCase();
+    if (code.isEmpty || code == 'und') return;
+    try {
+      final changed = await loadLiveTranslation(
+          code, googleCode(l.languageCode, scriptCode: l.scriptCode, countryCode: l.countryCode));
+      if (changed) notifyListeners();
+    } catch (_) {}
+  }
 
   bool get qemuOk => device['qemu64'] == true || device['qemu32'] == true;
 
@@ -76,6 +99,7 @@ class AppState extends ChangeNotifier {
 
   Future<void> init() async {
     _sub ??= Backend.events().listen(_onEvent);
+    unawaited(ensureLiveTranslation());
     setupError = null;
     notifyListeners();
     try {

@@ -104,7 +104,7 @@ class _StrataAppState extends State<StrataApp> with WidgetsBindingObserver {
             GlobalCupertinoLocalizations.delegate,
           ],
           builder: (context, child) => Directionality(
-            textDirection: rtlLanguages.contains(app.lang) ? TextDirection.rtl : TextDirection.ltr,
+            textDirection: isRtl(app.lang) ? TextDirection.rtl : TextDirection.ltr,
             child: child!,
           ),
           home: app.ready ? const HomeScreen() : const SetupScreen(),
