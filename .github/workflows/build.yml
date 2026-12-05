@@ -48,6 +48,7 @@ jobs:
 
       - name: QEMU açılış testi (tüm mimariler, gerçek QEMU ile)
         run: |
+          sudo apt-get update -qq >/dev/null
           sudo apt-get install -y -qq qemu-system-x86 qemu-system-arm qemu-system-ppc qemu-utils >/dev/null
           # RISC-V: Ubuntu 24.04'te ayrı paket, eskilerde qemu-system-misc içinde
           sudo apt-get install -y -qq qemu-system-riscv >/dev/null 2>&1 || sudo apt-get install -y -qq qemu-system-misc >/dev/null

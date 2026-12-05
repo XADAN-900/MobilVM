@@ -212,12 +212,18 @@ def main():
     auto = {c: load(I18N / 'auto' / f'{c}.json') for c, _, _, _ in LANGS}
 
     if translate:
+        (I18N / 'auto').mkdir(parents=True, exist_ok=True)
+
         def work(lang):
             code, gcode = lang[0], lang[1]
             todo = [k for k in keys if k not in auto[code]]
             if not todo:
                 return code, 0
-            got = translate_batch(todo, gcode)
+            try:
+                got = translate_batch(todo, gcode)
+            except Exception as e:
+                print(f'  {code}: atlandı ({e})')
+                return code, 0
             auto[code].update(got)
             (I18N / 'auto' / f'{code}.json').write_text(
                 json.dumps({k: auto[code][k] for k in keys if k in auto[code]}, ensure_ascii=False, indent=1) + '\n')

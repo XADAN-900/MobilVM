@@ -4,6 +4,7 @@ set -euo pipefail
 OUT="${1:?çıktı klasörü}"
 mkdir -p "$OUT"
 WORK="$(mktemp -d)"
+sudo apt-get update -qq >/dev/null
 sudo apt-get install -y -qq nasm xorriso grub-pc-bin grub-common mtools fonts-roboto fonts-noto-core >/dev/null
 
 # Arayüz testleri için gerçek fontlar (Roboto ağırlıkları + Arapça)
