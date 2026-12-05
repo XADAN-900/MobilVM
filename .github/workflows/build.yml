@@ -34,11 +34,8 @@ jobs:
       - name: Bağımlılıklar
         run: flutter pub get
 
-      - name: Otomatik çeviri (~100 dil, Google Çeviri; önbellek i18n/auto'da)
+      - name: Çeviri — tüm diller translate.googleapis.com/translate_a/single ile (önbellek i18n/auto)
         run: python3 scripts/i18n_build.py --translate
-
-      - name: Çeviri denetimi (elle çevrilen 8 dil eksiksiz mi)
-        run: python3 scripts/check_i18n.py
 
       - name: Kod analizi
         run: flutter analyze --no-fatal-infos --no-fatal-warnings

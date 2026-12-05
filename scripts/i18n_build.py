@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
 """
-Strata VM çeviri hattı.
+Strata VM çeviri hattı — TÜM diller tek kaynaktan:
+  https://translate.googleapis.com/translate_a/single  (client=gtx, anahtarsız)
 
-  i18n/keys.json        : İngilizce anahtarlar (sıra korunur)
-  i18n/human/<dil>.json : elle yapılmış çeviriler (tr, de, fr, es, pt, ru, ar) — her zaman önceliklidir
-  i18n/auto/<dil>.json  : makine çevirisi önbelleği (CI doldurur ve depoya geri yazar)
+  i18n/keys.json        : İngilizce kaynak metinler (sıra korunur)
+  i18n/auto/<dil>.json  : uç noktadan gelen çeviriler (CI doldurur ve depoya geri yazar)
 
   python3 scripts/i18n_build.py              -> lib/l10n.dart üretir (ağ kullanmaz)
-  python3 scripts/i18n_build.py --translate  -> eksik metinleri Google Çeviri ile ~100 dile çevirir, sonra üretir
+  python3 scripts/i18n_build.py --translate  -> eksik metinleri uç noktadan ~100 dile çevirir, sonra üretir
+  Listede olmayan diller uygulama içinde aynı uç noktadan canlı çevrilir (lib/live_translate.dart).
 
 Kodda t('Türkçe', 'English') ile yazılan yeni metinler otomatik bulunur ve keys.json'a eklenir.
 Ağ yoksa ya da çeviri servisi yanıt vermezse derleme bozulmaz: o diller İngilizceye düşer.
@@ -17,10 +18,13 @@ from concurrent.futures import ThreadPoolExecutor
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 I18N = ROOT / 'i18n'
-HUMAN = ['tr', 'de', 'fr', 'es', 'pt', 'ru', 'ar']
+HUMAN = []  # elle çeviri yok: her dil translate.googleapis.com'dan
 
 # (uygulama kodu, Google kodu, yerel ad, sağdan sola)
 LANGS = [
+    ('tr', 'tr', 'Türkçe', False), ('de', 'de', 'Deutsch', False), ('fr', 'fr', 'Français', False),
+    ('es', 'es', 'Español', False), ('pt', 'pt', 'Português', False), ('ru', 'ru', 'Русский', False),
+    ('ar', 'ar', 'العربية', True),
     ('af', 'af', 'Afrikaans', False), ('am', 'am', 'አማርኛ', False), ('as', 'as', 'অসমীয়া', False),
     ('az', 'az', 'Azərbaycan', False), ('be', 'be', 'Беларуская', False), ('bg', 'bg', 'Български', False),
     ('bn', 'bn', 'বাংলা', False), ('bs', 'bs', 'Bosanski', False), ('ca', 'ca', 'Català', False),
@@ -53,9 +57,8 @@ LANGS = [
     ('vi', 'vi', 'Tiếng Việt', False), ('xh', 'xh', 'isiXhosa', False), ('yo', 'yo', 'Yorùbá', False),
     ('zh', 'zh-CN', '简体中文', False), ('zh_Hant', 'zh-TW', '繁體中文', False), ('zu', 'zu', 'isiZulu', False),
 ]
-BASE_NAMES = {'en': 'English', 'de': 'Deutsch', 'fr': 'Français', 'es': 'Español', 'pt': 'Português',
-              'ru': 'Русский', 'tr': 'Türkçe', 'ar': 'العربية'}
-RTL = {'ar'} | {c for c, _, _, r in LANGS if r}
+BASE_NAMES = {'en': 'English'}
+RTL = {c for c, _, _, r in LANGS if r}
 
 
 # ------------------------------------------------------------------ anahtarları koddan topla
@@ -202,13 +205,7 @@ def main():
     added = [k for k in pairs if k not in keys]
     keys += added
     (I18N / 'keys.json').write_text(json.dumps(keys, ensure_ascii=False, indent=1) + '\n')
-    tr = load(I18N / 'human' / 'tr.json')
-    for k, v in pairs.items():
-        tr.setdefault(k, v)
-    (I18N / 'human' / 'tr.json').write_text(json.dumps(tr, ensure_ascii=False, indent=1) + '\n')
-
-    human = {L: load(I18N / 'human' / f'{L}.json') for L in HUMAN}
-    human['tr'] = tr
+    human = {}
     auto = {c: load(I18N / 'auto' / f'{c}.json') for c, _, _, _ in LANGS}
 
     if translate:
@@ -242,7 +239,7 @@ def main():
 
     # lib/l10n.dart
     lines = ['// OTOMATİK ÜRETİLDİ (scripts/i18n_build.py) — elle düzenleme.',
-             '// tr, de, fr, es, pt, ru, ar elle çevrildi; diğer diller makine çevirisi (i18n/auto).',
+             '// Tüm diller https://translate.googleapis.com/translate_a/single uç noktasından (i18n/auto).',
              '// ignore_for_file: lines_longer_than_80_chars', '',
              'const Map<String, Map<String, String>> translations = {']
     names = dict(BASE_NAMES)
@@ -270,9 +267,6 @@ def main():
     for c, n in names.items():
         lines.append(f'  {dq(c)}: {dq(n)},')
     lines.append('};')
-    lines.append('')
-    lines.append('/// Elle çevrilen diller (diğerleri makine çevirisi).')
-    lines.append('const Set<String> humanLanguages = {' + ', '.join(dq(c) for c in ['en'] + HUMAN) + '};')
     lines.append('')
     lines.append('/// Sağdan sola yazılan diller.')
     lines.append('const Set<String> rtlLanguageCodes = {' + ', '.join(dq(c) for c in sorted(RTL)) + '};')

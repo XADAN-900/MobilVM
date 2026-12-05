@@ -1,10 +1,9 @@
 import 'l10n.dart';
 import 'live_translate.dart';
-export 'l10n.dart' show humanLanguages;
 import 'state.dart';
 
-/// Uygulamanın desteklediği diller: 8 elle çevrilmiş dil + makine çevirisiyle ~100 dil
-/// (scripts/i18n_build.py üretir; telefonun dili hangisiyse o seçilir).
+/// Uygulamanın dilleri: hepsi https://translate.googleapis.com/translate_a/single ile çevrildi
+/// (scripts/i18n_build.py derlemede ~100 dil üretir; listede olmayan dil telefonda canlı çevrilir).
 const languages = languageNames;
 
 /// Sağdan sola yazılan diller.
@@ -33,16 +32,17 @@ String _fill(String s, List<Object?> args) {
 String t(String tr, String en, [List<Object?> args = const []]) {
   final lang = app.lang;
   final s = switch (lang) {
-    'tr' => tr,
     'en' => en,
+    // Türkçe de uç noktadan gelir; hiçbir tablo yoksa koddaki Türkçe yedek kullanılır
+    'tr' => _lookup(lang, en, tr),
     _ => _lookup(lang, en),
   };
   return _fill(s, args);
 }
 
 /// Hazır tablo; yoksa telefonda canlı çevrilmiş tablo; o da yoksa İngilizce.
-String _lookup(String lang, String en) =>
-    translations[lang]?[en] ?? (lang == liveLanguage ? liveTable[en] : null) ?? en;
+String _lookup(String lang, String en, [String? fallback]) =>
+    translations[lang]?[en] ?? (lang == liveLanguage ? liveTable[en] : null) ?? fallback ?? en;
 
 /// Yalnızca İngilizce anahtarı olan metinler (ör. "Other / Unknown (64-bit)").
 String tx(String en, [List<Object?> args = const []]) => _fill(app.lang == 'en' ? en : _lookup(app.lang, en), args);

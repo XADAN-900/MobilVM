@@ -141,10 +141,10 @@ void main() {
   const widths = [320.0, 360.0];
   const scales = [1.0, 1.3];
 
-  // Elle çevrilen 8 dil + makine çevirisinden uzun kelimeli birkaç dil (Fince, Macarca, Lehçe, Yunanca...)
+  // İngilizce + derlemede translate.googleapis.com'dan gelen dillerden uzun metinli olanlar
   final testLanguages = [
-    ...humanLanguages,
-    ...['fi', 'hu', 'pl', 'el', 'vi', 'uk'].where(languages.containsKey),
+    'en',
+    ...['tr', 'de', 'ru', 'ar', 'fr', 'pt', 'es', 'fi', 'hu', 'vi', 'el'].where(languages.containsKey),
   ];
   for (final lang in testLanguages) {
     for (final width in widths) {
