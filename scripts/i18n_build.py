@@ -253,7 +253,8 @@ def main():
     for L, table in tables:
         lines.append(f"  '{L}': {{")
         for k in keys:
-            if k in table and table[k] != k:
+            # Elle çevrilen dillerde aynı kalan kelimeler de (ör. "Kernel") yazılır: denetim eksiksizliği arar
+            if k in table and (table[k] != k or L in HUMAN):
                 lines.append(f'    {dq(k)}: {dq(table[k])},')
         lines.append('  },')
     lines.append('};')
