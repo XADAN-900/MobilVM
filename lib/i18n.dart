@@ -1,20 +1,24 @@
 import 'l10n.dart';
+export 'l10n.dart' show humanLanguages;
 import 'state.dart';
 
-/// Uygulamanın desteklediği diller (ilk açılışta İngilizce).
-const languages = <String, String>{
-  'en': 'English',
-  'de': 'Deutsch',
-  'fr': 'Français',
-  'es': 'Español',
-  'pt': 'Português',
-  'ru': 'Русский',
-  'tr': 'Türkçe',
-  'ar': 'العربية',
-};
+/// Uygulamanın desteklediği diller: 8 elle çevrilmiş dil + makine çevirisiyle ~100 dil
+/// (scripts/i18n_build.py üretir; telefonun dili hangisiyse o seçilir).
+const languages = languageNames;
 
 /// Sağdan sola yazılan diller.
-const rtlLanguages = {'ar'};
+const rtlLanguages = rtlLanguageCodes;
+
+/// Telefonun dil ayarını (ör. zh-Hant-TW, iw, in, nb-NO) uygulamanın dil koduna çevirir; yoksa null.
+String? languageFor(String languageCode, {String? scriptCode, String? countryCode}) {
+  var l = languageCode.toLowerCase();
+  l = const {'iw': 'he', 'in': 'id', 'ji': 'yi', 'tl': 'fil', 'no': 'nb', 'nn': 'nb', 'jw': 'jv'}[l] ?? l;
+  if (l == 'zh') {
+    final hant = scriptCode == 'Hant' || const {'TW', 'HK', 'MO'}.contains(countryCode);
+    l = hant ? 'zh_Hant' : 'zh';
+  }
+  return languages.containsKey(l) ? l : null;
+}
 
 String _fill(String s, List<Object?> args) {
   for (var i = 0; i < args.length; i++) {

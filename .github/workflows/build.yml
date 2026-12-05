@@ -34,7 +34,10 @@ jobs:
       - name: Bağımlılıklar
         run: flutter pub get
 
-      - name: Çeviri denetimi (8 dil)
+      - name: Otomatik çeviri (~100 dil, Google Çeviri; önbellek i18n/auto'da)
+        run: python3 scripts/i18n_build.py --translate
+
+      - name: Çeviri denetimi (elle çevrilen 8 dil eksiksiz mi)
         run: python3 scripts/check_i18n.py
 
       - name: Kod analizi
@@ -88,3 +91,14 @@ jobs:
           gh release delete son-surum --yes --cleanup-tag || true
           gh release create son-surum StrataVM.apk --title "Strata VM (son derleme)" \
             --notes "Otomatik derleme: ${GITHUB_SHA::7}" --target "$GITHUB_SHA"
+
+      - name: Çeviri önbelleğini depoya yaz
+        if: github.ref == 'refs/heads/main'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add i18n lib/l10n.dart
+          if ! git diff --cached --quiet; then
+            git commit -q -m "Otomatik çeviriler güncellendi [skip ci]"
+            git pull -q --rebase origin main && git push -q origin HEAD:main || echo "önbellek yazılamadı (sonraki derlemede yeniden denenir)"
+          fi

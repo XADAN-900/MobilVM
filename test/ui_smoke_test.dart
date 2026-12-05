@@ -108,16 +108,19 @@ Widget _wrap(Widget home, String lang, double scale) {
   app.languageOverride = lang;
   return MaterialApp(
     theme: buildTheme(Brightness.dark),
-    locale: Locale(lang),
-    supportedLocales: [for (final l in languages.keys) Locale(l)],
+    locale: materialLocale(lang),
+    supportedLocales: [for (final l in kMaterialSupportedLanguages) Locale(l)],
     localizationsDelegates: const [
       GlobalMaterialLocalizations.delegate,
       GlobalWidgetsLocalizations.delegate,
       GlobalCupertinoLocalizations.delegate,
     ],
-    builder: (context, child) => MediaQuery(
-      data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(scale)),
-      child: child!,
+    builder: (context, child) => Directionality(
+      textDirection: rtlLanguages.contains(lang) ? TextDirection.rtl : TextDirection.ltr,
+      child: MediaQuery(
+        data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(scale)),
+        child: child!,
+      ),
     ),
     home: home,
   );
@@ -138,7 +141,12 @@ void main() {
   const widths = [320.0, 360.0];
   const scales = [1.0, 1.3];
 
-  for (final lang in languages.keys) {
+  // Elle çevrilen 8 dil + makine çevirisinden uzun kelimeli birkaç dil (Fince, Macarca, Lehçe, Yunanca...)
+  final testLanguages = [
+    ...humanLanguages,
+    ...['fi', 'hu', 'pl', 'el', 'vi', 'uk'].where(languages.containsKey),
+  ];
+  for (final lang in testLanguages) {
     for (final width in widths) {
       for (final scale in scales) {
         final tag = '[$lang ${width.toInt()}px x$scale]';

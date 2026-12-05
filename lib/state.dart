@@ -46,7 +46,8 @@ class AppState extends ChangeNotifier {
     final o = languageOverride;
     if (o != null && languages.containsKey(o)) return o;
     for (final l in ui.PlatformDispatcher.instance.locales) {
-      if (languages.containsKey(l.languageCode)) return l.languageCode;
+      final code = languageFor(l.languageCode, scriptCode: l.scriptCode, countryCode: l.countryCode);
+      if (code != null) return code;
     }
     return 'en';
   }

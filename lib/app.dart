@@ -94,13 +94,19 @@ class _StrataAppState extends State<StrataApp> with WidgetsBindingObserver {
             _ => ThemeMode.dark,
           },
           // Dil: telefonun dili (desteklenmiyorsa İngilizce); Arapçada arayüz sağdan sola dizilir
-          locale: Locale(app.lang),
-          supportedLocales: [for (final l in languages.keys) Locale(l)],
+          // Flutter'ın kendi metinleri (Kopyala, Yapıştır...) o dili bilmiyorsa İngilizce kalır;
+          // uygulamanın metinleri yine telefonun dilinde, yazı yönü de o dile göre.
+          locale: materialLocale(app.lang),
+          supportedLocales: [for (final l in kMaterialSupportedLanguages) Locale(l), const Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hant')],
           localizationsDelegates: const [
             GlobalMaterialLocalizations.delegate,
             GlobalWidgetsLocalizations.delegate,
             GlobalCupertinoLocalizations.delegate,
           ],
+          builder: (context, child) => Directionality(
+            textDirection: rtlLanguages.contains(app.lang) ? TextDirection.rtl : TextDirection.ltr,
+            child: child!,
+          ),
           home: app.ready ? const HomeScreen() : const SetupScreen(),
         );
       },
@@ -153,4 +159,12 @@ class SetupScreen extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Uygulama dilinin Flutter (Material) karşılığı; desteklenmiyorsa İngilizce.
+Locale materialLocale(String lang) {
+  if (lang == 'zh_Hant') return const Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hant');
+  if (lang == 'fil') return const Locale('fil');
+  if (lang == 'nb') return const Locale('nb');
+  return kMaterialSupportedLanguages.contains(lang) ? Locale(lang) : const Locale('en');
 }

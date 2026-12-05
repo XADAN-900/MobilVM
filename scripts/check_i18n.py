@@ -39,8 +39,10 @@ for f in sorted(root.rglob('*.dart')):
         found.append({'file': str(f.relative_to(root)), 'tr': tr, 'en': en, 'interp': i1 or i2, 'raw_en': ren})
 
 l10n = (root / 'l10n.dart').read_text()
-langs = re.findall(r"^  '(\w\w)': \{", l10n, re.M)
-blocks = re.split(r"^  '\w\w': \{", l10n, flags=re.M)[1:]
+langs = re.findall(r"^  '(\w+)': \{", l10n, re.M)
+blocks = re.split(r"^  '\w+': \{", l10n, flags=re.M)[1:]
+# Yalnızca elle çevrilen diller eksiksiz olmalı; diğerleri makine çevirisi (eksikler İngilizceye düşer)
+HUMAN = {'tr', 'de', 'fr', 'es', 'pt', 'ru', 'ar'}
 def keys_of(block):
     out = set()
     for m in re.finditer(r"^    '((?:[^'\\]|\\.)*)': ", block, re.M):
@@ -53,7 +55,7 @@ for x in found:
         print(f"HATA {x['file']}: metin içinde değişken var, {{0}} yer tutucusu kullan: {x['raw_en'][:80]}"); bad += 1
         continue
     for L in langs:
-        if L == 'tr': continue
+        if L == 'tr' or L not in HUMAN: continue
         if x['en'] not in table[L]:
             print(f"EKSİK [{L}] {x['file']}: {x['en'][:80]}"); bad += 1
 print(f"{len(found)} metin, {len(langs)} dil tablosu: " + ("sorun yok" if bad == 0 else f"{bad} sorun"))

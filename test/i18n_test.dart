@@ -21,7 +21,8 @@ void main() {
       'tr': 'Ayarlar',
       'ar': 'الإعدادات',
     };
-    expect(languages.keys.toSet(), expected.keys.toSet());
+    expect(languages.keys.toSet().containsAll(expected.keys), isTrue);
+    expect(humanLanguages, expected.keys.toSet());
     for (final e in expected.entries) {
       app.languageOverride = e.key;
       expect(t('Ayarlar', 'Settings'), e.value, reason: e.key);
@@ -36,5 +37,25 @@ void main() {
     expect(osById('linux64').label, 'Linux (64-bit, diğer)');
     app.languageOverride = 'ar';
     expect(rtlLanguages.contains(app.lang), isTrue);
+  });
+
+  test('telefon dili eşleme', () {
+    expect(languageFor('tr'), 'tr');
+    expect(languageFor('en', countryCode: 'GB'), 'en');
+    expect(languageFor('xx'), isNull);
+    // Makine çevirisi tabloları derlemede üretildiyse eski Android kodları da eşlenir
+    if (languages.containsKey('he')) expect(languageFor('iw'), 'he');
+    if (languages.containsKey('id')) expect(languageFor('in'), 'id');
+    if (languages.containsKey('zh_Hant')) {
+      expect(languageFor('zh', scriptCode: 'Hant'), 'zh_Hant');
+      expect(languageFor('zh', countryCode: 'TW'), 'zh_Hant');
+    }
+    if (languages.containsKey('zh')) expect(languageFor('zh', countryCode: 'CN'), 'zh');
+    // Makine çevirisi dilleri yer tutucuları korur
+    for (final l in languages.keys) {
+      final s = t('"{0}" silinsin mi?', 'Delete "{0}"?', ['XP']);
+      app.languageOverride = l;
+      expect(t('"{0}" silinsin mi?', 'Delete "{0}"?', ['XP']).contains('XP'), isTrue, reason: '$l: $s');
+    }
   });
 }

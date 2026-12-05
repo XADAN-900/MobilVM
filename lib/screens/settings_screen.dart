@@ -65,7 +65,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   contentPadding: EdgeInsets.zero,
                   leading: const Icon(Icons.translate_rounded),
                   title: Text(t('Dil', 'Language')),
-                  subtitle: Text('${languages[app.lang]} · ${t('telefonun diline göre', 'follows your phone language')}'),
+                  subtitle: Text('${languages[app.lang]} · ${t('telefonun diline göre', 'follows your phone language')}'
+                      '${humanLanguages.contains(app.lang) ? '' : ' · ${t('makine çevirisi', 'machine translation')}'}'),
                 ),
                 _seg<String>(t('Tema', 'Theme'), null, s['theme'] as String? ?? 'dark',
                     {'dark': t('Koyu', 'Dark'), 'light': t('Açık', 'Light'), 'system': t('Sistem', 'System')},
