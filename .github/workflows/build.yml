@@ -58,13 +58,14 @@ jobs:
           qemu-system-x86_64 --version | head -1
           mkdir -p "$RUNNER_TEMP/rt" "$RUNNER_TEMP/smoke-classes"
           unzip -q -o android/app/src/main/assets/qemu-runtime.zip 'share/*' -d "$RUNNER_TEMP/rt"
-          curl -fsSL -o "$RUNNER_TEMP/json.jar" https://repo1.maven.org/maven2/org/json/json/20240303/json-20240303.jar
-          javac -encoding UTF-8 -d "$RUNNER_TEMP/smoke-classes" -cp "$RUNNER_TEMP/json.jar" \
+          # org.json: Maven'den indirmek yerine depodaki küçük taslak (ağ hatalarına dayanıklı)
+          javac -encoding UTF-8 -d "$RUNNER_TEMP/smoke-classes" \
+            scripts/stubs/org/json/JSONObject.java \
             android/app/src/main/java/app/strata/vm/QemuArgs.java \
             android/app/src/main/java/app/strata/vm/VmConfig.java \
             android/app/src/main/java/app/strata/vm/RfbClient.java \
             scripts/QemuArgsSmoke.java
-          java -cp "$RUNNER_TEMP/smoke-classes:$RUNNER_TEMP/json.jar" app.strata.vm.QemuArgsSmoke \
+          java -cp "$RUNNER_TEMP/smoke-classes" app.strata.vm.QemuArgsSmoke \
             "$RUNNER_TEMP/rt/share/qemu" "$RUNNER_TEMP/smoke" "$RUNNER_TEMP/media"
 
       - name: İşletim sistemi algılama testleri
